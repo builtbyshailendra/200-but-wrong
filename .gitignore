@@ -1,0 +1,6 @@
+/200-but-wrong
+/scratch/
+*.test
+*.prof
+*.jsonl
+__pycache__/
