@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A release</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M7 8l18 17M25 7L8 25' stroke='%23cf1f3b' stroke-width='5' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="live">
+  <h1 id="title">A release</h1>
+  <p class="verdict" role="status" id="verdict">Asking the server…</p>
+  <div class="board">
+    <figure class="chart"><div class="sheet"></div>
+      <figcaption>
+        <span><i class="band"></i>How many extra wrong answers there are so far, with 95% certainty. The thick line is the best guess.</span>
+        <span><i style="color:var(--good)"></i>Once the whole band is below this line, the new version is good enough: ship it.</span>
+        <span><i style="color:var(--ink)"></i>Once the whole band is above zero, the new version is worse: go back.</span>
+      </figcaption>
+    </figure>
+    <dl class="numbers">
+      <div><dt>Conversations</dt><dd id="talks">–</dd></div>
+      <div><dt>Average score</dt><dd id="right">–</dd></div>
+      <div><dt>What it has cost</dt><dd id="cost">–</dd></div>
+      <div><dt>The new version gets</dt><dd id="share">–</dd></div>
+    </dl>
+  </div>
+  <h2>The latest wrong answers</h2>
+  <div class="scroll"><table class="log"><thead><tr><th scope="col">When<th scope="col">Version<th scope="col">Kind<th scope="col">What is wrong</tr></thead><tbody id="wrong"></tbody></table></div>
+</main>
+<script type="module" src="live.js"></script>
+</body>
+</html>
