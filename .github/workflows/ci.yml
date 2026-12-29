@@ -1,0 +1,65 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  code:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod, check-latest: true }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: pip install --quiet scipy
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - name: Test, with the same rules in Go, JavaScript and Python
+        run: |
+          go test -v -run Agree . | tee agree.txt
+          ! grep -q SKIP agree.txt
+          go test -race ./internal/...
+      - run: go test ./internal/proxy -fuzz Problem -fuzztime 20s
+      - name: The numbers on the page are those of the study
+        run: go run . study --repeat 3 --js | diff docs/study.js -
+
+  model:
+    name: two releases on a real model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod, check-latest: true }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - name: Get a server with a small model
+        run: |
+          pip install --quiet scipy
+          curl -sSfL -o receipt-please https://github.com/builtbyshailendra/receipt-please/releases/download/v1.0.0/receipt-please-linux-amd64
+          chmod +x receipt-please
+      - run: go build -o 200-but-wrong . && bash test/real.sh ./200-but-wrong ./receipt-please
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -q -t 200-but-wrong .
+      - run: docker run --rm --network none 200-but-wrong plan --right 0.95 --budget 50
+      - name: Start a server that keeps a log, and look at its page
+        run: |
+          docker run -d --name release --network host -v log:/data 200-but-wrong serve --old http://127.0.0.1:1/v1 --log release.jsonl
+          curl -sf --retry 20 --retry-connrefused --retry-delay 1 localhost:8200/release | grep -q '"share":0.2'
+          curl -sf localhost:8200/ | grep -q live.js
