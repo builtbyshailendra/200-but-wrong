@@ -87,6 +87,8 @@ A small budget doesn't let a bad version through. It sends good ones back, becau
 
 ## In your pipeline
 
+It fits in front of Ollama, LiteLLM and vLLM. [examples](examples) shows each of them, with the commands and how long they took on GitHub's machines.
+
 `200-but-wrong wait http://...` waits for the verdict. It returns 0 for ship and 1 for go back, so the next step of a deployment can depend on it. `--tell` sends the verdict to Slack. `/metrics` is for Prometheus, `/release` is JSON, and `POST /stop` ends the release by hand. With `--log`, a restarted server goes on where it was.
 
 The two versions can differ in anything: `--new` is another address, `--new-body` sets fields like the model or the temperature, and `--new-prompt` is a file with another system prompt. There are the same options for `--old`. Keys come from the caller, or from `OLD_KEY` and `NEW_KEY`. If you set `OPERATOR_KEY`, only its owner can send scores or stop the release.
@@ -120,6 +122,7 @@ None of this assumes that the conversations are alike, that they don't depend on
 - **Three programs agree.** The rules exist in [Go](internal/budget/budget.go) for the server, in [JavaScript](docs/book.js) for the page, and in [Python](check.py) for you. All three go through the same releases with late and lost scores and get the same numbers.
 - **You can check your own release.** `python3 check.py release.jsonl` works out everything again from the coins and the scores in the log.
 - **It runs with a real model.** On every change, GitHub releases two versions of SmolLM2: one that cuts its answers off, which has to go back, and one with a harmless change, which has to be shipped.
+- **It runs with Ollama, LiteLLM and vLLM.** On every change and once a week, GitHub starts each of them and runs a bad and a harmless release through it. See [examples](examples).
 
 ## What it can't do
 
