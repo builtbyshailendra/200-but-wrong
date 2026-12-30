@@ -26,7 +26,7 @@ jobs:
         with: { go-version-file: go.mod, check-latest: true }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
-      - run: go build -o 200-but-wrong .
+      - run: go build -o 200-but-wrong . && pip install --quiet scipy
       - name: Start Ollama with a small model
         run: |
           docker run -d --name ollama -p 11434:11434 "$OLLAMA_IMAGE"
@@ -43,7 +43,7 @@ jobs:
         with: { go-version-file: go.mod, check-latest: true }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
-      - run: go build -o 200-but-wrong .
+      - run: go build -o 200-but-wrong . && pip install --quiet scipy
       - name: Start Ollama with a small model, and LiteLLM in front of it
         run: |
           echo "KEY=sk-$(openssl rand -hex 16)" >> "$GITHUB_ENV"
@@ -67,7 +67,7 @@ jobs:
         with: { go-version-file: go.mod, check-latest: true }
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
-      - run: go build -o 200-but-wrong .
+      - run: go build -o 200-but-wrong . && pip install --quiet scipy
       - name: Start vLLM on the processor with a small model
         run: |
           docker run -d --name vllm --network host --shm-size 4g -e VLLM_CPU_KVCACHE_SPACE=2 "$VLLM_IMAGE" \
