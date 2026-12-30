@@ -30,7 +30,7 @@ jobs:
       - name: Start Ollama with a small model
         run: |
           docker run -d --name ollama -p 11434:11434 "$OLLAMA_IMAGE"
-          curl -sf --retry 60 --retry-connrefused --retry-delay 1 localhost:11434/api/version
+          curl -sf --retry 60 --retry-connrefused --retry-all-errors --retry-delay 1 localhost:11434/api/version
           docker exec ollama ollama pull smollm2:135m
       - run: PROGRAM=./200-but-wrong bash examples/ollama/run.sh
 
@@ -49,7 +49,7 @@ jobs:
           echo "KEY=sk-$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           source "$GITHUB_ENV"
           docker run -d --name ollama -p 11434:11434 "$OLLAMA_IMAGE"
-          curl -sf --retry 60 --retry-connrefused --retry-delay 1 localhost:11434/api/version
+          curl -sf --retry 60 --retry-connrefused --retry-all-errors --retry-delay 1 localhost:11434/api/version
           docker exec ollama ollama pull smollm2:135m
           docker run -d --name litellm --network host -e LITELLM_MASTER_KEY="$KEY" \
             -v "$PWD/examples/litellm/config.yaml:/app/config.yaml:ro" "$LITELLM_IMAGE" --config /app/config.yaml --port 4000
