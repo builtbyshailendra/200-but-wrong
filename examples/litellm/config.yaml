@@ -1,0 +1,8 @@
+# Two names for the same model in Ollama, and one for a model that was never pulled.
+model_list:
+  - model_name: assistant
+    litellm_params: { model: ollama_chat/smollm2:135m, api_base: "http://127.0.0.1:11434" }
+  - model_name: assistant-v2
+    litellm_params: { model: ollama_chat/smollm2:135m, api_base: "http://127.0.0.1:11434", top_p: 0.99 }
+  - model_name: assistant-missing
+    litellm_params: { model: ollama_chat/not-pulled:1b, api_base: "http://127.0.0.1:11434" }

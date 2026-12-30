@@ -1,0 +1,79 @@
+name: examples
+# Starts Ollama, LiteLLM and vLLM on GitHub's free machines, without a graphics card, and runs two releases on each.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+env:
+  OLLAMA_IMAGE: ollama/ollama:0.40.26
+  LITELLM_IMAGE: litellm/litellm:v1.116.0
+  VLLM_IMAGE: public.ecr.aws/q9t5s3a7/vllm-cpu-release-repo:v0.29.0
+jobs:
+  ollama:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod, check-latest: true }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: go build -o 200-but-wrong .
+      - name: Start Ollama with a small model
+        run: |
+          docker run -d --name ollama -p 11434:11434 "$OLLAMA_IMAGE"
+          curl -sf --retry 60 --retry-connrefused --retry-delay 1 localhost:11434/api/version
+          docker exec ollama ollama pull smollm2:135m
+      - run: PROGRAM=./200-but-wrong bash examples/ollama/run.sh
+
+  litellm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod, check-latest: true }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: go build -o 200-but-wrong .
+      - name: Start Ollama with a small model, and LiteLLM in front of it
+        run: |
+          echo "KEY=sk-$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          source "$GITHUB_ENV"
+          docker run -d --name ollama -p 11434:11434 "$OLLAMA_IMAGE"
+          curl -sf --retry 60 --retry-connrefused --retry-delay 1 localhost:11434/api/version
+          docker exec ollama ollama pull smollm2:135m
+          docker run -d --name litellm --network host -e LITELLM_MASTER_KEY="$KEY" \
+            -v "$PWD/examples/litellm/config.yaml:/app/config.yaml:ro" "$LITELLM_IMAGE" --config /app/config.yaml --port 4000
+          curl -sf --retry 120 --retry-connrefused --retry-all-errors --retry-delay 2 localhost:4000/health/liveliness
+      - run: OLD_KEY="$KEY" NEW_KEY="$KEY" PROGRAM=./200-but-wrong bash examples/litellm/run.sh
+      - if: failure()
+        run: docker logs litellm 2>&1 | tail -100
+
+  vllm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod, check-latest: true }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.13" }
+      - run: go build -o 200-but-wrong .
+      - name: Start vLLM on the processor with a small model
+        run: |
+          docker run -d --name vllm --network host --shm-size 4g -e VLLM_CPU_KVCACHE_SPACE=2 "$VLLM_IMAGE" \
+            --model HuggingFaceTB/SmolLM2-135M-Instruct --dtype float32 --max-model-len 2048
+          for _ in $(seq 900); do curl -sf localhost:8000/health > /dev/null && break; sleep 1; done
+          curl -sf localhost:8000/v1/models
+      - run: PROGRAM=./200-but-wrong bash examples/vllm/run.sh
+      - if: failure()
+        run: docker logs vllm 2>&1 | tail -100
