@@ -101,7 +101,7 @@
 
 <section aria-labelledby="run">
   <h2 id="run">Use it for your own release</h2>
-  <p>It sits between your program and the model, and it speaks OpenAI's chat API. Nothing in your program changes except for the address.</p>
+  <p>It sits between your program and the model, and it speaks OpenAI's chat API. Nothing in your program changes except for the address. It also works in front of Ollama, LiteLLM and vLLM: <a href="https://github.com/builtbyshailendra/200-but-wrong/tree/main/examples">one example for each, tested on GitHub's machines</a>.</p>
   <pre class="shell">docker run -p 8200:8200 ghcr.io/builtbyshailendra/200-but-wrong serve --listen :8200 \
   --old https://api.openai.com/v1 --new-body '{"model": "the-new-one"}' --budget 50</pre>
   <p>It finds cut off, empty and refused answers, broken JSON, and calls of tools that don't exist or with arguments that don't fit. For everything else, your own judge or your users can send scores. <a href="https://github.com/builtbyshailendra/200-but-wrong">The code, the math and the measurements are on GitHub.</a></p>
