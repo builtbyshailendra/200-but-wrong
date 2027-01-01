@@ -4,3 +4,4 @@
 *.prof
 *.jsonl
 __pycache__/
+/test/.bin/
