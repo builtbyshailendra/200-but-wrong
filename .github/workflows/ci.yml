@@ -30,6 +30,7 @@ jobs:
           go test -v -run Agree . | tee agree.txt
           ! grep -q SKIP agree.txt
           go test -race ./internal/...
+          go test -run WaitExitCodes -v .
       - run: go test ./internal/proxy -fuzz Problem -fuzztime 20s
       - name: The numbers on the page are those of the study
         run: go run . study --repeat 3 --js | diff docs/study.js -
