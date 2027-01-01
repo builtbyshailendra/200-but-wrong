@@ -23,7 +23,7 @@ Your model is already in Ollama. Release a change to it, for example a smaller l
   --old-body '{"model": "llama3.2"}' --new-body '{"model": "llama3.2", "max_tokens": 20}'
 ```
 
-Point your program at `http://127.0.0.1:8200/v1`. `200-but-wrong wait http://127.0.0.1:8200` ends with 0 when the change can be shipped and with 1 when it has to go back. To run the test from GitHub on your own computer:
+Point your program at `http://127.0.0.1:8200/v1`. `200-but-wrong wait http://127.0.0.1:8200` ends with 0 when the change can be shipped, 1 when it has to go back, and 2 when it gets no verdict. To run the test from GitHub on your own computer:
 
 ```
 ollama pull smollm2:135m

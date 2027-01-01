@@ -27,7 +27,7 @@ var version = "dev"
 const usage = `200-but-wrong rolls out a new prompt or model with a budget for wrong answers.
 
   200-but-wrong serve --old URL --new URL    sits in front of both versions and decides who answers
-  200-but-wrong wait URL                     waits for the verdict of such a server: 0 is ship, 1 is go back
+  200-but-wrong wait URL                     waits for the verdict of such a server: 0 is ship, 1 is go back, 2 is no verdict
   200-but-wrong plan --right 0.9             what to expect from a budget, before you start
   200-but-wrong study                        releases real models with real mistakes, and compares ways to do it
   200-but-wrong version
@@ -58,11 +58,17 @@ func main() {
 	default:
 		err = fmt.Errorf("there is no command %q\n\n%s", os.Args[1], usage)
 	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+	if errors.Is(err, errGoBack) {
 		os.Exit(1)
 	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2) // 1 is kept for go back, so a failure never reads as a verdict
+	}
 }
+
+// errGoBack is wait's answer when the release ended without shipping.
+var errGoBack = errors.New("go back")
 
 func rules(f *flag.FlagSet) *budget.Rules {
 	r := budget.Rules{}.Usual()
@@ -154,26 +160,38 @@ func serve(args []string) error {
 }
 
 func wait(args []string) error {
-	if len(args) != 1 {
-		return errors.New("200-but-wrong wait URL")
+	f := flag.NewFlagSet("wait", flag.ExitOnError)
+	giveUp := f.Duration("give-up", 5*time.Minute, "stop with exit code 2 if the server gives no answer for this long")
+	f.Usage = func() {
+		fmt.Fprintln(f.Output(), "200-but-wrong wait URL\n\nExits 0 if the release ships, 1 if it goes back, and 2 if there is no verdict.")
+		f.PrintDefaults()
 	}
-	said, failures := "", 0
+	_ = f.Parse(args)
+	if f.NArg() != 1 {
+		f.Usage()
+		return errors.New("wait needs the address of one release server")
+	}
+	said, lastAnswer := "", time.Now()
 	for {
 		var x struct {
 			Verdict, Text string
 			Settled       int
 		}
-		res, err := http.Get(strings.TrimRight(args[0], "/") + "/release")
+		res, err := http.Get(strings.TrimRight(f.Arg(0), "/") + "/release")
 		if err == nil {
-			err = json.NewDecoder(io.LimitReader(res.Body, 64<<20)).Decode(&x)
+			if res.StatusCode != http.StatusOK {
+				err = fmt.Errorf("%s/release answered %s", strings.TrimRight(f.Arg(0), "/"), res.Status)
+			} else {
+				err = json.NewDecoder(io.LimitReader(res.Body, 64<<20)).Decode(&x)
+			}
 			res.Body.Close()
 		}
 		if err != nil {
-			if failures++; failures > 60 {
-				return fmt.Errorf("no answer for five minutes: %w", err)
+			if time.Since(lastAnswer) >= *giveUp {
+				return fmt.Errorf("no verdict: no answer for %v: %w", giveUp.Round(time.Second), err)
 			}
 		} else {
-			failures = 0
+			lastAnswer = time.Now()
 			if x.Text != said {
 				fmt.Println(x.Text)
 				said = x.Text
@@ -183,7 +201,7 @@ func wait(args []string) error {
 			case budget.Ship:
 				return nil
 			default:
-				os.Exit(1)
+				return errGoBack
 			}
 		}
 		time.Sleep(5 * time.Second)
