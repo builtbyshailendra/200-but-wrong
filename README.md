@@ -89,7 +89,7 @@ A small budget doesn't let a bad version through. It sends good ones back, becau
 
 It fits in front of Ollama, LiteLLM and vLLM. [examples](examples) shows each of them, with the commands and how long they took on GitHub's machines.
 
-`200-but-wrong wait http://...` waits for the verdict. It returns 0 for ship and 1 for go back, so the next step of a deployment can depend on it. `--tell` sends the verdict to Slack. `/metrics` is for Prometheus, `/release` is JSON, and `POST /stop` ends the release by hand. With `--log`, a restarted server goes on where it was.
+`200-but-wrong wait http://...` waits for the verdict. It returns 0 for ship, 1 for go back and 2 when there is no verdict (a wrong address, a typo, or no answer for `--give-up`, 5 minutes by default), so the next step of a deployment can depend on it, and a broken step never looks like a verdict. `--tell` sends the verdict to Slack. `/metrics` is for Prometheus, `/release` is JSON, and `POST /stop` ends the release by hand. With `--log`, a restarted server goes on where it was.
 
 The two versions can differ in anything: `--new` is another address, `--new-body` sets fields like the model or the temperature, and `--new-prompt` is a file with another system prompt. There are the same options for `--old`. Keys come from the caller, or from `OLD_KEY` and `NEW_KEY`. If you set `OPERATOR_KEY`, only its owner can send scores or stop the release.
 
